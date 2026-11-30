@@ -4,7 +4,7 @@ const assert = require('node:assert');
 require('./setup');
 process.env.STRIPE_WEBHOOK_SECRET = 'whsec_old, whsec_new';
 
-const { stripe, constructWebhookEvent, getEventProductIds, getActiveSubscription, checkPremiumStatus } = require('../src/services/stripe');
+const { stripe, constructWebhookEvent, getEventProductIds, getActiveSubscription, checkPremiumStatus, findReinCustomer, findOrCreateCustomer, createBillingPortalSession } = require('../src/services/stripe');
 
 function signed(secret) {
   const payload = JSON.stringify({ id: 'evt_1', type: 'invoice.payment_succeeded' });
@@ -104,3 +104,86 @@ describe('getActiveSubscription / checkPremiumStatus product allowlist', () => {
     }
   });
 });
+
+// The Stripe account is shared with WebStickies, which makes its own customers:
+// one email can have a WebStickies customer and a Rein customer.
+describe('several customers for one email (another app on the same account)', () => {
+  const sub = (id, product, status = 'active') => ({ id, status, current_period_end: 1800000000, items: { data: [{ price: { product } }] } });
+  // Customers newest first, as Stripe lists them; subscriptions by customer.
+  function fakeStripe({ customers, subscriptions }) {
+    const calls = { created: [], portal: [] };
+    stripe.customers = {
+      list: async () => ({ data: customers }),
+      create: async (params) => { calls.created.push(params); return { id: 'cus_new', ...params }; },
+    };
+    stripe.subscriptions = {
+      list: async ({ customer, status }) => ({
+        data: (subscriptions[customer] || []).filter(s => status === 'all' || s.status === status),
+      }),
+    };
+    stripe.billingPortal = { sessions: { create: async (params) => { calls.portal.push(params); return { url: 'https://portal' }; } } };
+    return calls;
+  }
+  const originals = {};
+  const save = () => Object.assign(originals, { customers: stripe.customers, subscriptions: stripe.subscriptions, billingPortal: stripe.billingPortal });
+  const restore = () => Object.assign(stripe, originals);
+
+  it("finds Rein's subscription on an older customer when the newest is the other app's", async () => {
+    save();
+    try {
+      fakeStripe({
+        customers: [{ id: 'cus_webstickies' }, { id: 'cus_rein' }],
+        subscriptions: { cus_webstickies: [sub('sub_ws', 'prod_webstickies')], cus_rein: [sub('sub_rein', 'prod_test_rys')] },
+      });
+      assert.strictEqual((await checkPremiumStatus('both@example.com')).premium, true);
+      assert.strictEqual((await findReinCustomer('both@example.com')).id, 'cus_rein');
+    } finally {
+      restore();
+    }
+  });
+
+  it("opens billing for Rein's own customer, not the other app's", async () => {
+    save();
+    try {
+      const calls = fakeStripe({
+        customers: [{ id: 'cus_webstickies' }, { id: 'cus_rein' }],
+        subscriptions: { cus_webstickies: [sub('sub_ws', 'prod_webstickies')], cus_rein: [sub('sub_rein', 'prod_test_rys', 'canceled')] },
+      });
+      await createBillingPortalSession('both@example.com');
+      assert.strictEqual(calls.portal[0].customer, 'cus_rein');
+    } finally {
+      restore();
+    }
+  });
+
+  it("makes a new, tagged customer for checkout instead of borrowing the other app's", async () => {
+    save();
+    try {
+      const calls = fakeStripe({
+        customers: [{ id: 'cus_webstickies' }],
+        subscriptions: { cus_webstickies: [sub('sub_ws', 'prod_webstickies')] },
+      });
+      const customer = await findOrCreateCustomer('Both@Example.com');
+      assert.strictEqual(customer.id, 'cus_new');
+      assert.deepStrictEqual(calls.created, [{ email: 'both@example.com', metadata: { app: 'rein' } }]);
+    } finally {
+      restore();
+    }
+  });
+
+  it('reuses a customer Rein created (tagged) even before it has a subscription', async () => {
+    save();
+    try {
+      const calls = fakeStripe({
+        customers: [{ id: 'cus_webstickies' }, { id: 'cus_rein_new', metadata: { app: 'rein' } }],
+        subscriptions: { cus_webstickies: [sub('sub_ws', 'prod_webstickies')] },
+      });
+      assert.strictEqual((await findOrCreateCustomer('both@example.com')).id, 'cus_rein_new');
+      assert.deepStrictEqual(calls.created, []);
+      assert.strictEqual((await checkPremiumStatus('both@example.com')).premium, false);
+    } finally {
+      restore();
+    }
+  });
+});
+
