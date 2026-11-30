@@ -3,22 +3,45 @@ const config = require('../config');
 
 const stripe = new Stripe(config.STRIPE_SECRET_KEY);
 
-async function findCustomerByEmail(email) {
+// This Stripe account is shared with another app (WebStickies), which makes
+// its own customers, so one email can have several. Rein must pick its own:
+// taking just the newest customer for an email found the other app's when the
+// same person used both, and lost track of their Rein subscription.
+const APP_TAG = 'rein';
+
+// Every customer with this email.
+async function listCustomersByEmail(email) {
   const customers = await stripe.customers.list({
     email: email.toLowerCase(),
-    limit: 1,
+    limit: 100,
   });
-  return customers.data[0] || null;
+  return customers.data || [];
+}
+
+// The customer Rein uses for this email: the one with an active Rein
+// subscription, else one that ever had a Rein subscription, else one Rein
+// created (tagged), else null.
+async function findReinCustomer(email) {
+  const customers = await listCustomersByEmail(email);
+  for (const customer of customers) {
+    if (await getActiveSubscription(customer.id)) return customer;
+  }
+  for (const customer of customers) {
+    if (await getReinSubscription(customer.id, 'all')) return customer;
+  }
+  return customers.find(customer => customer.metadata?.app === APP_TAG) || null;
 }
 
 async function createCustomer(email) {
   return stripe.customers.create({
     email: email.toLowerCase(),
+    metadata: { app: APP_TAG },
   });
 }
 
+// Rein's own customer, or a new one: never the other app's.
 async function findOrCreateCustomer(email) {
-  const existing = await findCustomerByEmail(email);
+  const existing = await findReinCustomer(email);
   if (existing) return existing;
   return createCustomer(email);
 }
@@ -29,10 +52,12 @@ function getSubscriptionProductIds(subscription) {
     .filter(Boolean);
 }
 
-async function getActiveSubscription(customerId) {
+// The customer's Rein subscription with this status ('active', 'all', ...),
+// or null; other products' subscriptions are ignored.
+async function getReinSubscription(customerId, status) {
   const subscriptions = await stripe.subscriptions.list({
     customer: customerId,
-    status: 'active',
+    status,
     limit: 100,
   });
   return (subscriptions.data || []).find(sub =>
@@ -40,23 +65,22 @@ async function getActiveSubscription(customerId) {
   ) || null;
 }
 
+async function getActiveSubscription(customerId) {
+  return getReinSubscription(customerId, 'active');
+}
+
+// Premium if any customer with this email has an active Rein subscription.
 async function checkPremiumStatus(email) {
-  const customer = await findCustomerByEmail(email);
-
-  if (!customer) {
-    return { premium: false, expiresAt: null };
+  for (const customer of await listCustomersByEmail(email)) {
+    const subscription = await getActiveSubscription(customer.id);
+    if (subscription) {
+      return {
+        premium: true,
+        expiresAt: new Date(subscription.current_period_end * 1000).toISOString(),
+      };
+    }
   }
-
-  const subscription = await getActiveSubscription(customer.id);
-
-  if (!subscription) {
-    return { premium: false, expiresAt: null };
-  }
-
-  return {
-    premium: true,
-    expiresAt: new Date(subscription.current_period_end * 1000).toISOString(),
-  };
+  return { premium: false, expiresAt: null };
 }
 
 async function createCheckoutSession(email, plan) {
@@ -78,7 +102,7 @@ async function createCheckoutSession(email, plan) {
 }
 
 async function createBillingPortalSession(email) {
-  const customer = await findCustomerByEmail(email);
+  const customer = await findReinCustomer(email);
 
   if (!customer) {
     throw new Error('No customer found for this email');
@@ -145,7 +169,8 @@ function isAllowedProduct(productIds) {
 
 module.exports = {
   stripe,
-  findCustomerByEmail,
+  listCustomersByEmail,
+  findReinCustomer,
   createCustomer,
   findOrCreateCustomer,
   getActiveSubscription,
