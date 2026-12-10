@@ -210,6 +210,13 @@ browser.storage.local.get(settings => {
   });
   browser.storage.local.set(init);
 
+  // If the page loaded before the settings did, handleNewPage already ran
+  // with an empty cache and skipped one-time work (the Shorts redirect,
+  // search autofocus). Clearing url makes runDynamicSettings run it again
+  // now that the settings are known, inside its own pass so no second
+  // polling loop starts.
+  if (document.readyState !== 'loading') url = null;
+
   runDynamicSettings();
 });
 
