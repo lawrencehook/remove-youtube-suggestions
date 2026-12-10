@@ -1,7 +1,7 @@
-// Shared HTML page templates — styled to match lawrencehook.com/rys
+// Shared HTML page templates — styled to match lawrencehook.com/rein
 
-const RYS_LOGO_URL = 'https://lawrencehook.com/rys/assets/rys.svg';
-const RYS_HOME_URL = 'https://lawrencehook.com/rys/';
+const RYS_LOGO_URL = 'https://lawrencehook.com/rein/assets/rein.svg';
+const RYS_HOME_URL = 'https://lawrencehook.com/rein/';
 
 function renderPage({ title, heading, message, icon }) {
   const iconHTML = icon === 'check'
