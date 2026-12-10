@@ -70,11 +70,9 @@ const keywordChecked = new WeakMap(); // item -> { title, source } as last check
 let keywordMatchers = [];
 let keywordSource;
 let url = location.href;
-// Whether handleNewPage has run with the settings loaded since this script
-// started. DOMContentLoaded alone isn't enough: it can fire before the
-// settings arrive.
-let pageHandled = false;
-let shortsRedirectAt = 0; // when redirectShorts last called location.replace
+// Loop guard for redirectShorts: the last Short it redirected in this tab.
+const SHORTS_REDIRECT_KEY = 'rein_shorts_redirect';
+const SHORTS_REDIRECT_WINDOW = 10_000;
 let theaterClicked = false, adActive = false, adHandled = false, mutedBeforeAd = false, rateBeforeAd = 1;
 let onResultsPage = resultsPageRegex.test(url);
 let onHomepage = homepageRegex.test(url);
@@ -209,8 +207,8 @@ browser.storage.local.get(settings => {
 
   applyEffectiveSettings(settings);
 
-  // Don't wait for the page: YouTube can stay in "loading" for many seconds
-  // while the Short already plays.
+  // handleNewPage can run (on DOMContentLoaded) before the settings arrive,
+  // with an empty cache, and nothing runs it again for this page.
   redirectShorts();
 
   const init = {};
@@ -269,13 +267,10 @@ function runDynamicSettings() {
     return;
   }
 
-  // Check if the URL has changed (YouTube is a Single-Page Application),
-  // or if the page loaded without handleNewPage running with the settings.
-  if (url !== location.href || (!pageHandled && document.readyState !== 'loading')) {
+  // Check if the URL has changed (YouTube is a Single-Page Application)
+  if (url !== location.href) {
     handleNewPage();
   }
-
-  redirectShorts();
 
   // Double check for redirects. Also reset dynamicIters so the
   // reveal box creation code keeps running on the homepage.
@@ -842,22 +837,28 @@ function checkRedirects() {
   }
 }
 
-// Send /shorts/<id> to the regular watch page. Called on every polling pass:
-// Firefox can drop a location.replace made while the page is still loading,
-// so try again if we're still on the Short a second later.
+// Send /shorts/<id> to the regular watch page. YouTube sometimes sends
+// /watch?v=<id> straight back to /shorts/<id>; redirecting again would loop
+// (and can leave a half-loaded page), so if we redirected this Short in this
+// tab in the last few seconds, leave it alone.
 function redirectShorts() {
   if (cache['global_enable'] !== true || !cache['normalize_shorts']) return;
   if (!shortsRegex.test(location.href)) return;
   // Build /watch?v=<id> directly; YouTube doesn't always redirect /watch/<id>.
   const id = location.pathname.split('/')[2];
-  if (!id || Date.now() - shortsRedirectAt < 1000) return;
-  shortsRedirectAt = Date.now();
+  if (!id) return;
+  try {
+    const last = JSON.parse(sessionStorage.getItem(SHORTS_REDIRECT_KEY) || 'null');
+    if (last && last.id === id && Date.now() - last.at < SHORTS_REDIRECT_WINDOW) return;
+    sessionStorage.setItem(SHORTS_REDIRECT_KEY, JSON.stringify({ id, at: Date.now() }));
+  } catch (e) {
+    // No sessionStorage: redirect without the loop guard.
+  }
   location.replace(`/watch?v=${id}`);
 }
 
 function handleNewPage() {
   const on = cache['global_enable'] === true;
-  if (on) pageHandled = true;
   dynamicIters = 0;
   url = location.href;
   theaterClicked = false;

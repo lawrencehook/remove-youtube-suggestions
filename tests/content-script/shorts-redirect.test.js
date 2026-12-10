@@ -3,14 +3,21 @@ const assert = require('node:assert');
 const { loadSourceFile, resetStorage, setStorageData } = require('../setup');
 
 /**
- * The Shorts redirect used to run once, in handleNewPage, which waits for
- * DOMContentLoaded. It was skipped when the page loaded before the stored
- * settings arrived, came late when the page stayed in "loading", and was
- * never retried when Firefox dropped the navigation.
+ * The Shorts redirect sends /shorts/<id> to /watch?v=<id>. YouTube sometimes
+ * sends that straight back to /shorts/<id>, so the redirect must not loop.
+ * It also must not be skipped when the page loads before the settings.
  */
 
-function domStubs(readyState) {
-  const clock = { now: 1_000_000 };
+// sessionStorage survives the redirect, so tests share one between loads.
+function sessionStore() {
+  const data = {};
+  return {
+    getItem: (k) => (k in data ? data[k] : null),
+    setItem: (k, v) => { data[k] = String(v); },
+  };
+}
+
+function domStubs(readyState, { session = sessionStore(), clock = { now: 1_000_000 } } = {}) {
   const attrs = {};
   const listeners = {};
   const replaced = [];
@@ -41,6 +48,7 @@ function domStubs(readyState) {
       location,
       window: {},
       Date: { now: () => clock.now },
+      sessionStorage: session,
     },
   };
 }
@@ -85,27 +93,44 @@ describe('Shorts redirect', () => {
     assert.deepStrictEqual(stubs.replaced, ['/watch?v=abc123']);
   });
 
-  it('redirects while the page is still loading, and only once', () => {
-    // YouTube can stay in "loading" for many seconds while the Short plays.
+  it('redirects once when the settings arrive before the page loads', () => {
     const stubs = domStubs('loading');
     loadContentScript(stubs);
-    assert.deepStrictEqual(stubs.replaced, ['/watch?v=abc123']);
     stubs.globals.document.readyState = 'interactive';
     stubs.fire('DOMContentLoaded');
     assert.deepStrictEqual(stubs.replaced, ['/watch?v=abc123']);
   });
 
-  it('tries again when the page is still on the Short a second later', () => {
-    // Firefox can drop a location.replace made while the page is loading.
-    const stubs = domStubs('loading');
-    const ctx = loadContentScript(stubs);
-    assert.strictEqual(stubs.replaced.length, 1);
-    stubs.clock.now += 500;
-    ctx.runDynamicSettings();
-    assert.strictEqual(stubs.replaced.length, 1);
-    stubs.clock.now += 600;
-    ctx.runDynamicSettings();
-    assert.deepStrictEqual(stubs.replaced, ['/watch?v=abc123', '/watch?v=abc123']);
+  it('leaves the Short alone when YouTube sends /watch straight back', () => {
+    const session = sessionStore();
+    const clock = { now: 1_000_000 };
+    const first = domStubs('interactive', { session, clock });
+    loadContentScript(first);
+    assert.deepStrictEqual(first.replaced, ['/watch?v=abc123']);
+
+    // YouTube answers /watch?v=abc123 with /shorts/abc123 a moment later.
+    clock.now += 2_000;
+    const bounced = domStubs('interactive', { session, clock });
+    loadContentScript(bounced);
+    bounced.fire('DOMContentLoaded');
+    assert.deepStrictEqual(bounced.replaced, []);
+  });
+
+  it('redirects the same Short again once the loop window has passed', () => {
+    const session = sessionStore();
+    const clock = { now: 1_000_000 };
+    loadContentScript(domStubs('interactive', { session, clock }));
+    clock.now += 11_000;
+    const later = domStubs('interactive', { session, clock });
+    loadContentScript(later);
+    assert.deepStrictEqual(later.replaced, ['/watch?v=abc123']);
+  });
+
+  it('still redirects when sessionStorage is unavailable', () => {
+    const broken = { getItem: () => { throw new Error('denied'); }, setItem: () => {} };
+    const stubs = domStubs('interactive', { session: broken });
+    loadContentScript(stubs);
+    assert.deepStrictEqual(stubs.replaced, ['/watch?v=abc123']);
   });
 
   it('does not redirect when normalize_shorts is off', () => {
