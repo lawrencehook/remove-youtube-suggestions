@@ -3,12 +3,14 @@ const assert = require('node:assert');
 const { loadSourceFile, resetStorage, setStorageData } = require('../setup');
 
 /**
- * The Shorts redirect runs once per page, in handleNewPage. When the page
- * finished loading before the stored settings arrived, that first run saw
- * an empty cache and skipped the redirect, and nothing ran it again.
+ * The Shorts redirect used to run once, in handleNewPage, which waits for
+ * DOMContentLoaded. It was skipped when the page loaded before the stored
+ * settings arrived, came late when the page stayed in "loading", and was
+ * never retried when Firefox dropped the navigation.
  */
 
 function domStubs(readyState) {
+  const clock = { now: 1_000_000 };
   const attrs = {};
   const listeners = {};
   const replaced = [];
@@ -19,6 +21,7 @@ function domStubs(readyState) {
   };
   return {
     replaced,
+    clock,
     fire: type => (listeners[type] || []).forEach(fn => fn({})),
     globals: {
       document: {
@@ -37,6 +40,7 @@ function domStubs(readyState) {
       },
       location,
       window: {},
+      Date: { now: () => clock.now },
     },
   };
 }
@@ -81,12 +85,27 @@ describe('Shorts redirect', () => {
     assert.deepStrictEqual(stubs.replaced, ['/watch?v=abc123']);
   });
 
-  it('redirects once when the settings arrive before the page loads', () => {
+  it('redirects while the page is still loading, and only once', () => {
+    // YouTube can stay in "loading" for many seconds while the Short plays.
     const stubs = domStubs('loading');
     loadContentScript(stubs);
-    assert.deepStrictEqual(stubs.replaced, []);
+    assert.deepStrictEqual(stubs.replaced, ['/watch?v=abc123']);
+    stubs.globals.document.readyState = 'interactive';
     stubs.fire('DOMContentLoaded');
     assert.deepStrictEqual(stubs.replaced, ['/watch?v=abc123']);
+  });
+
+  it('tries again when the page is still on the Short a second later', () => {
+    // Firefox can drop a location.replace made while the page is loading.
+    const stubs = domStubs('loading');
+    const ctx = loadContentScript(stubs);
+    assert.strictEqual(stubs.replaced.length, 1);
+    stubs.clock.now += 500;
+    ctx.runDynamicSettings();
+    assert.strictEqual(stubs.replaced.length, 1);
+    stubs.clock.now += 600;
+    ctx.runDynamicSettings();
+    assert.deepStrictEqual(stubs.replaced, ['/watch?v=abc123', '/watch?v=abc123']);
   });
 
   it('does not redirect when normalize_shorts is off', () => {

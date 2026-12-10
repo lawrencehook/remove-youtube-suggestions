@@ -70,6 +70,11 @@ const keywordChecked = new WeakMap(); // item -> { title, source } as last check
 let keywordMatchers = [];
 let keywordSource;
 let url = location.href;
+// Whether handleNewPage has run with the settings loaded since this script
+// started. DOMContentLoaded alone isn't enough: it can fire before the
+// settings arrive.
+let pageHandled = false;
+let shortsRedirectAt = 0; // when redirectShorts last called location.replace
 let theaterClicked = false, adActive = false, adHandled = false, mutedBeforeAd = false, rateBeforeAd = 1;
 let onResultsPage = resultsPageRegex.test(url);
 let onHomepage = homepageRegex.test(url);
@@ -204,18 +209,15 @@ browser.storage.local.get(settings => {
 
   applyEffectiveSettings(settings);
 
+  // Don't wait for the page: YouTube can stay in "loading" for many seconds
+  // while the Short already plays.
+  redirectShorts();
+
   const init = {};
   Object.entries(DEFAULT_SETTINGS).forEach(([ id, value]) => {
     if (!(id in settings)) init[id] = value;
   });
   browser.storage.local.set(init);
-
-  // If the page loaded before the settings did, handleNewPage already ran
-  // with an empty cache and skipped one-time work (the Shorts redirect,
-  // search autofocus). Clearing url makes runDynamicSettings run it again
-  // now that the settings are known, inside its own pass so no second
-  // polling loop starts.
-  if (document.readyState !== 'loading') url = null;
 
   runDynamicSettings();
 });
@@ -267,10 +269,13 @@ function runDynamicSettings() {
     return;
   }
 
-  // Check if the URL has changed (YouTube is a Single-Page Application)
-  if (url !== location.href) {
+  // Check if the URL has changed (YouTube is a Single-Page Application),
+  // or if the page loaded without handleNewPage running with the settings.
+  if (url !== location.href || (!pageHandled && document.readyState !== 'loading')) {
     handleNewPage();
   }
+
+  redirectShorts();
 
   // Double check for redirects. Also reset dynamicIters so the
   // reveal box creation code keeps running on the homepage.
@@ -837,8 +842,22 @@ function checkRedirects() {
   }
 }
 
+// Send /shorts/<id> to the regular watch page. Called on every polling pass:
+// Firefox can drop a location.replace made while the page is still loading,
+// so try again if we're still on the Short a second later.
+function redirectShorts() {
+  if (cache['global_enable'] !== true || !cache['normalize_shorts']) return;
+  if (!shortsRegex.test(location.href)) return;
+  // Build /watch?v=<id> directly; YouTube doesn't always redirect /watch/<id>.
+  const id = location.pathname.split('/')[2];
+  if (!id || Date.now() - shortsRedirectAt < 1000) return;
+  shortsRedirectAt = Date.now();
+  location.replace(`/watch?v=${id}`);
+}
+
 function handleNewPage() {
   const on = cache['global_enable'] === true;
+  if (on) pageHandled = true;
   dynamicIters = 0;
   url = location.href;
   theaterClicked = false;
@@ -870,12 +889,7 @@ function handleNewPage() {
 
   checkRedirects();
 
-  // Redirect the shorts player
-  if (on && onShorts && cache['normalize_shorts']) {
-    // Build /watch?v=<id> directly; YouTube doesn't always redirect /watch/<id>.
-    const id = location.pathname.split('/')[2];
-    if (id) location.replace(`/watch?v=${id}`);
-  }
+  redirectShorts();
 
   // Autofocus the search bar
   if (on && !onVideo && (cache['autofocus_search'] || cache['search_engine_mode'])) {
