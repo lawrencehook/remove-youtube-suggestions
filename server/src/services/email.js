@@ -38,7 +38,7 @@ async function sendMagicLinkEmail(email, magicLinkUrl, { isPremium = false } = {
 <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; padding: 0; margin: 0; color: #333; background: #f5f5f5;">
   <div style="max-width: 600px; margin: 0 auto; background: #fff;">
   <div style="padding: 16px 24px; border-bottom: 1px solid rgba(0,0,0,0.1);">
-    <a href="https://lawrencehook.com/rys/" style="text-decoration: none; font-size: 18px; font-weight: 600; color: #1a1a1a;">Rein</a>${premiumBadge}
+    <a href="https://lawrencehook.com/rein/" style="text-decoration: none; font-size: 18px; font-weight: 600; color: #1a1a1a;">Rein</a>${premiumBadge}
   </div>
   <div style="padding: 32px 24px 40px;">
   <p style="font-size: 16px; line-height: 1.5; margin: 0 0 24px 0;">
@@ -100,7 +100,7 @@ async function sendWelcomeEmail(email) {
 <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; padding: 0; margin: 0; color: #333; background: #f5f5f5;">
   <div style="max-width: 600px; margin: 0 auto; background: #fff;">
   <div style="padding: 16px 24px; border-bottom: 1px solid rgba(0,0,0,0.1);">
-    <a href="https://lawrencehook.com/rys/" style="text-decoration: none; font-size: 18px; font-weight: 600; color: #1a1a1a;">Rein</a> <span style="font-size: 12px; font-weight: 500; color: #0600fb; letter-spacing: 0.02em;">Premium</span>
+    <a href="https://lawrencehook.com/rein/" style="text-decoration: none; font-size: 18px; font-weight: 600; color: #1a1a1a;">Rein</a> <span style="font-size: 12px; font-weight: 500; color: #0600fb; letter-spacing: 0.02em;">Premium</span>
   </div>
   <div style="padding: 32px 24px 40px;">
   <p style="font-size: 16px; line-height: 1.5; margin: 0 0 24px 0;">
@@ -158,7 +158,7 @@ async function sendCancellationEmail(email) {
 <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; padding: 0; margin: 0; color: #333; background: #f5f5f5;">
   <div style="max-width: 600px; margin: 0 auto; background: #fff;">
   <div style="padding: 16px 24px; border-bottom: 1px solid rgba(0,0,0,0.1);">
-    <a href="https://lawrencehook.com/rys/" style="text-decoration: none; font-size: 18px; font-weight: 600; color: #1a1a1a;">Rein</a>
+    <a href="https://lawrencehook.com/rein/" style="text-decoration: none; font-size: 18px; font-weight: 600; color: #1a1a1a;">Rein</a>
   </div>
   <div style="padding: 32px 24px 40px;">
   <p style="font-size: 16px; line-height: 1.5; margin: 0 0 24px 0;">

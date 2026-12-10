@@ -57,12 +57,12 @@ browser.runtime.onStartup?.addListener(() => {
   refreshLicenseInBackground();
 });
 
-const uninstallUrl = encodeURI("https://lawrencehook.com/rys/👋");
+const uninstallUrl = encodeURI("https://lawrencehook.com/rein/👋/");
 browser.runtime.setUninstallURL(uninstallUrl);
 
 browser.runtime.onInstalled.addListener(async object => {
   ensureLicenseRefreshAlarm();
-  const url = "https://lawrencehook.com/rys/welcome";
+  const url = "https://lawrencehook.com/rein/welcome/";
   if (object.reason !== browser.runtime.OnInstalledReason.INSTALL) return;
   // management.getSelf() returns a Promise in both Chrome MV3 and Firefox
   // (Firefox ignores callbacks), so use await for cross-browser consistency.
