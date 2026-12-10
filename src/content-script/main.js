@@ -70,6 +70,9 @@ const keywordChecked = new WeakMap(); // item -> { title, source } as last check
 let keywordMatchers = [];
 let keywordSource;
 let url = location.href;
+// Loop guard for redirectShorts: the last Short it redirected in this tab.
+const SHORTS_REDIRECT_KEY = 'rein_shorts_redirect';
+const SHORTS_REDIRECT_WINDOW = 10_000;
 let theaterClicked = false, adActive = false, adHandled = false, mutedBeforeAd = false, rateBeforeAd = 1;
 let onResultsPage = resultsPageRegex.test(url);
 let onHomepage = homepageRegex.test(url);
@@ -203,6 +206,10 @@ browser.storage.local.get(settings => {
   }
 
   applyEffectiveSettings(settings);
+
+  // handleNewPage can run (on DOMContentLoaded) before the settings arrive,
+  // with an empty cache, and nothing runs it again for this page.
+  redirectShorts();
 
   const init = {};
   Object.entries(DEFAULT_SETTINGS).forEach(([ id, value]) => {
@@ -830,6 +837,26 @@ function checkRedirects() {
   }
 }
 
+// Send /shorts/<id> to the regular watch page. YouTube sometimes sends
+// /watch?v=<id> straight back to /shorts/<id>; redirecting again would loop
+// (and can leave a half-loaded page), so if we redirected this Short in this
+// tab in the last few seconds, leave it alone.
+function redirectShorts() {
+  if (cache['global_enable'] !== true || !cache['normalize_shorts']) return;
+  if (!shortsRegex.test(location.href)) return;
+  // Build /watch?v=<id> directly; YouTube doesn't always redirect /watch/<id>.
+  const id = location.pathname.split('/')[2];
+  if (!id) return;
+  try {
+    const last = JSON.parse(sessionStorage.getItem(SHORTS_REDIRECT_KEY) || 'null');
+    if (last && last.id === id && Date.now() - last.at < SHORTS_REDIRECT_WINDOW) return;
+    sessionStorage.setItem(SHORTS_REDIRECT_KEY, JSON.stringify({ id, at: Date.now() }));
+  } catch (e) {
+    // No sessionStorage: redirect without the loop guard.
+  }
+  location.replace(`/watch?v=${id}`);
+}
+
 function handleNewPage() {
   const on = cache['global_enable'] === true;
   dynamicIters = 0;
@@ -863,12 +890,7 @@ function handleNewPage() {
 
   checkRedirects();
 
-  // Redirect the shorts player
-  if (on && onShorts && cache['normalize_shorts']) {
-    // Build /watch?v=<id> directly; YouTube doesn't always redirect /watch/<id>.
-    const id = location.pathname.split('/')[2];
-    if (id) location.replace(`/watch?v=${id}`);
-  }
+  redirectShorts();
 
   // Autofocus the search bar
   if (on && !onVideo && (cache['autofocus_search'] || cache['search_engine_mode'])) {
