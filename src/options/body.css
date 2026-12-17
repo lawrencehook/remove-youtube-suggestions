@@ -445,6 +445,37 @@ html[foo=bar] {
   color: var(--body-color) !important;
 }
 
+/* Session Expired Notice */
+#session_expired_notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  margin: 8px;
+  background: var(--blue-color);
+  border-radius: var(--border-radius);
+  font-size: 13px;
+}
+
+#session_expired_notice * {
+  color: #fff;
+}
+
+#session_expired_message {
+  flex: 1;
+}
+
+#session_expired_signin,
+#session_expired_dismiss {
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: var(--border-radius);
+  background: transparent;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+
 #log_prompt_no {
   background-color: transparent;
   border: 1px solid var(--box-shadow-color) !important;

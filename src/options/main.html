@@ -24,6 +24,7 @@
     <script defer src="/shared/analytics.js"></script>
     <script defer src="/shared/utils.js"></script>
     <script defer src="/shared/banners.js"></script>
+    <script defer src="/shared/session-notice.js"></script>
     <script defer src="/options/reload.js"></script>
     <script defer src="/options/main.js"></script>
     <script defer src="/options/settings-menu.js"></script>
@@ -31,6 +32,12 @@
   </head>
 
   <body>
+
+    <div id="session_expired_notice" hidden>
+      <span id="session_expired_message">Your session expired — sign in again to restore your account.</span>
+      <button id="session_expired_signin">Sign In</button>
+      <button id="session_expired_dismiss" aria-label="Dismiss">✕</button>
+    </div>
 
     <div id='status_overlay_container' hidden>
       <div id='status_overlay'>

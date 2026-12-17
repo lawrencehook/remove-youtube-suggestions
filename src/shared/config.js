@@ -18,6 +18,7 @@ const PREMIUM_CONFIG = {
     SESSION_TOKEN: 'session_token',
     LICENSE_TOKEN: 'license_token',
     USER_EMAIL: 'user_email',
+    SESSION_EXPIRED: 'session_expired',
   },
 };
 

@@ -14,6 +14,13 @@ const License = {
     }
   },
 
+  // Remember that a 401 signed the user out so the options page can explain why
+  async _markSessionExpired() {
+    await browser.storage.local.set({
+      [PREMIUM_CONFIG.STORAGE_KEYS.SESSION_EXPIRED]: true,
+    });
+  },
+
   // Check premium status from license token (fetches new token if needed)
   async checkLicense(forceRefresh = false) {
     const { STORAGE_KEYS, LICENSE_REFRESH_THRESHOLD_MS } = PREMIUM_CONFIG;
@@ -60,6 +67,7 @@ const License = {
           recordEvent('License Check', { error: 'token_expired' });
         }
         await Auth.signOut();
+        await this._markSessionExpired();
         return { isPremium: false, source: null, signedOut: true };
       }
 
@@ -141,6 +149,7 @@ const License = {
 
     if (response.status === 401) {
       await Auth.signOut();
+      await this._markSessionExpired();
       throw new Error('Session expired. Please sign in again.');
     }
 
@@ -169,6 +178,7 @@ const License = {
 
     if (response.status === 401) {
       await Auth.signOut();
+      await this._markSessionExpired();
       throw new Error('Session expired. Please sign in again.');
     }
 

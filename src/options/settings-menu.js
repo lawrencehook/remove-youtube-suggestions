@@ -425,6 +425,11 @@ const signinError = qs('#signin_error');
 const signinErrorMessage = qs('#signin-error-message');
 const signinRetryButton = qs('#signin-retry-button');
 
+// Session expired notice elements
+const SESSION_EXPIRED_NOTICE = qs('#session_expired_notice');
+const SESSION_EXPIRED_SIGNIN = qs('#session_expired_signin');
+const SESSION_EXPIRED_DISMISS = qs('#session_expired_dismiss');
+
 // Account modal elements
 const accountModalContainer = qs('#account_container_background');
 const accountEmail = qs('#account-email');
@@ -448,6 +453,16 @@ let currentPollAbortController = null;
 let selectedPlan = 'monthly'; // Default to monthly
 let awaitingUpgrade = false;
 let upgradePollInterval = null;
+
+// Shown when a 401 signed the user out, so the sign-out is not silent.
+const sessionExpiredNotice = initSessionExpiredNotice({
+  notice: SESSION_EXPIRED_NOTICE,
+  signInButton: SESSION_EXPIRED_SIGNIN,
+  dismissButton: SESSION_EXPIRED_DISMISS,
+  storage: browser.storage.local,
+  storageKey: PREMIUM_CONFIG.STORAGE_KEYS.SESSION_EXPIRED,
+  onSignIn: () => openSigninModal(),
+});
 
 async function refreshLicense(force = false) {
   const signedIn = await Auth.isSignedIn();
@@ -502,6 +517,7 @@ async function initAccountState() {
   if (sessionToken) {
     ACCOUNT_OPTION.textContent = 'Account';
     updateSlotIndicator();
+    sessionExpiredNotice.hide();
     // For valid cached Premium tokens, respect the 24h refresh threshold to
     // avoid redundant server/Stripe calls; for free signed-in accounts, force
     // a refresh so a recent upgrade is picked up immediately.
@@ -509,6 +525,8 @@ async function initAccountState() {
   } else {
     ACCOUNT_OPTION.textContent = 'Sign In';
     updateSlotIndicator();
+    // Explain a silent 401 sign-out when the user comes back to the page.
+    sessionExpiredNotice.sync();
     // Auto-open sign-in modal if ?signin=1 param is present
     const params = new URLSearchParams(window.location.search);
     if (params.get('signin') === '1') {
@@ -536,6 +554,7 @@ function pruneToSlotBudget() {
 
 function updatePremiumUI(licenseData) {
   if (licenseData && licenseData.signedOut) {
+    sessionExpiredNotice.show();
     ACCOUNT_OPTION.textContent = 'Sign In';
     HTML.setAttribute('tier', TIER.FREE);
     disableAllPremiumFeatures();

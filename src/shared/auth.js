@@ -56,6 +56,8 @@ const Auth = {
             [PREMIUM_CONFIG.STORAGE_KEYS.SESSION_TOKEN]: data.session_token,
             [PREMIUM_CONFIG.STORAGE_KEYS.USER_EMAIL]: data.email,
           });
+          // Signing back in clears any "session expired" notice
+          await browser.storage.local.remove(PREMIUM_CONFIG.STORAGE_KEYS.SESSION_EXPIRED);
           return { success: true, email: data.email };
         }
 
@@ -110,6 +112,7 @@ const Auth = {
       PREMIUM_CONFIG.STORAGE_KEYS.SESSION_TOKEN,
       PREMIUM_CONFIG.STORAGE_KEYS.LICENSE_TOKEN,
       PREMIUM_CONFIG.STORAGE_KEYS.USER_EMAIL,
+      PREMIUM_CONFIG.STORAGE_KEYS.SESSION_EXPIRED,
     ]);
   },
 };
