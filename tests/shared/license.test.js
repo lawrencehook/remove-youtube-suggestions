@@ -179,7 +179,7 @@ describe('License', () => {
       assert.strictEqual(fetchCalls.length, 1); // Force fetch even with valid token
     });
 
-    it('should sign out on 401 response', async () => {
+    it('should sign out and record session_expired flag on 401 response', async () => {
       setStorageData({
         session_token: 'expired-session',
         license_token: createMockJWT({ email: 'test@example.com', premium: true }, -3600),
@@ -194,6 +194,7 @@ describe('License', () => {
 
       assert.strictEqual(result.isPremium, false);
       assert.strictEqual(result.signedOut, true);
+      assert.strictEqual(getStorageData().session_expired, true);
     });
 
     it('should use existing valid token on network error', async () => {

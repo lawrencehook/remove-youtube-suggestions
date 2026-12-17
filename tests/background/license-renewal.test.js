@@ -223,7 +223,7 @@ describe('Background license renewal', () => {
     }
   });
 
-  it('removes only auth keys on 401 while preserving all preference keys', async () => {
+  it('removes auth keys, records session_expired, and preserves all preference keys on 401', async () => {
     const expired = createMockJWT({ email: 'u@example.com', premium: true }, -3600);
     setStorageData({
       session_token: 'expired-sess',
@@ -243,6 +243,7 @@ describe('Background license renewal', () => {
     assert.strictEqual('session_token' in stored, false);
     assert.strictEqual('license_token' in stored, false);
     assert.strictEqual('user_email' in stored, false);
+    assert.strictEqual(stored.session_expired, true);
     assert.strictEqual(stored.remove_video_thumbnails, true);
     assert.strictEqual(stored.blur_video_thumbnails, true);
     assert.strictEqual(stored.remove_chat, true);

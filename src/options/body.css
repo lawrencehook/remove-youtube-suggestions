@@ -400,8 +400,9 @@ html[foo=bar] {
 }
 
 
-/* Logging Opt-in Banner */
-#log_prompt_banner {
+/* Logging Opt-in Banner & Session Expired Banner */
+#log_prompt_banner,
+#session_expired_banner {
   position: fixed;
   bottom: 8px;
   left: 8px;
@@ -419,20 +420,28 @@ html[foo=bar] {
   opacity: 0.9;
 }
 
-#log_prompt_banner * {
+#session_expired_banner {
+  z-index: 101;
+}
+
+#log_prompt_banner *,
+#session_expired_banner * {
   color: var(--body-background-color);
 }
 
-#log_prompt_text {
+#log_prompt_text,
+#session_expired_text {
   flex: 1;
 }
 
-#log_prompt_buttons {
+#log_prompt_buttons,
+#session_expired_buttons {
   display: flex;
   gap: 6px;
 }
 
-#log_prompt_buttons button {
+#log_prompt_buttons button,
+#session_expired_buttons button {
   padding: 4px 10px;
   border: none;
   border-radius: var(--border-radius);
@@ -440,7 +449,8 @@ html[foo=bar] {
   cursor: pointer;
 }
 
-#log_prompt_yes {
+#log_prompt_yes,
+#session_expired_signin {
   background-color: var(--body-background-color);
   color: var(--body-color) !important;
 }
@@ -450,11 +460,13 @@ html[foo=bar] {
   border: 1px solid var(--box-shadow-color) !important;
 }
 
-#log_prompt_buttons button:hover {
+#log_prompt_buttons button:hover,
+#session_expired_buttons button:hover {
   opacity: 0.85;
 }
 
-#log_prompt_dismiss {
+#log_prompt_dismiss,
+#session_expired_dismiss {
   background: none;
   border: none;
   font-size: 16px;
@@ -464,7 +476,8 @@ html[foo=bar] {
   line-height: 1;
 }
 
-#log_prompt_dismiss:hover {
+#log_prompt_dismiss:hover,
+#session_expired_dismiss:hover {
   opacity: 1;
 }
 

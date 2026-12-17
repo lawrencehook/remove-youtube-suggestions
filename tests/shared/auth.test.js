@@ -81,6 +81,7 @@ describe('Auth', () => {
         session_token: 'token',
         license_token: 'license',
         user_email: 'test@example.com',
+        session_expired: true,
         other_setting: 'should-remain', // Non-auth setting
       });
 
@@ -90,6 +91,7 @@ describe('Auth', () => {
       assert.strictEqual(data.session_token, undefined);
       assert.strictEqual(data.license_token, undefined);
       assert.strictEqual(data.user_email, undefined);
+      assert.strictEqual(data.session_expired, undefined);
       // Other settings should remain
       assert.strictEqual(data.other_setting, 'should-remain');
     });
@@ -173,8 +175,9 @@ describe('Auth', () => {
   });
 
   describe('pollForVerification', () => {
-    it('should return success when verification succeeds', async () => {
+    it('should return success when verification succeeds and clear session_expired', async () => {
       resetStorage();
+      setStorageData({ session_expired: true });
       const contextWithFetch = loadSourceFiles(['shared/config.js', 'shared/auth.js'], {
         fetch: async () => ({
           ok: true,
@@ -191,10 +194,11 @@ describe('Auth', () => {
       assert.strictEqual(result.success, true);
       assert.strictEqual(result.email, 'verified@example.com');
 
-      // Should have stored the token
+      // Should have stored the token and cleared the expired flag
       const data = getStorageData();
       assert.strictEqual(data.session_token, 'new-token');
       assert.strictEqual(data.user_email, 'verified@example.com');
+      assert.strictEqual(data.session_expired, undefined);
     });
 
     it('should return canceled when signal is aborted', async () => {

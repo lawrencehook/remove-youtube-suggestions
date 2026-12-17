@@ -455,6 +455,11 @@ async function refreshLicense(force = false) {
 
   const licenseData = await License.checkLicense(force);
   updatePremiumUI(licenseData);
+  if (licenseData.signedOut) {
+    recordEvent('Session Expired');
+    showSessionExpiredBanner();
+    return;
+  }
   if (licenseData.isPremium && awaitingUpgrade) {
     recordEvent('Checkout Completed', { source: licenseData.source });
     awaitingUpgrade = false;
@@ -485,11 +490,39 @@ function handleVisibilityRefresh() {
 document.addEventListener('visibilitychange', handleVisibilityRefresh);
 window.addEventListener('focus', handleVisibilityRefresh);
 
+// Session expired banner
+const sessionExpiredBanner = document.getElementById('session_expired_banner');
+const sessionExpiredSigninBtn = document.getElementById('session_expired_signin');
+const sessionExpiredDismissBtn = document.getElementById('session_expired_dismiss');
+
+function clearSessionExpiredNotice() {
+  if (sessionExpiredBanner) sessionExpiredBanner.hidden = true;
+  browser.storage.local.remove(PREMIUM_CONFIG.STORAGE_KEYS.SESSION_EXPIRED);
+}
+
+function showSessionExpiredBanner() {
+  if (sessionExpiredBanner) sessionExpiredBanner.hidden = false;
+}
+
+if (sessionExpiredSigninBtn) {
+  sessionExpiredSigninBtn.addEventListener('click', () => {
+    clearSessionExpiredNotice();
+    openSigninModal();
+  });
+}
+
+if (sessionExpiredDismissBtn) {
+  sessionExpiredDismissBtn.addEventListener('click', () => {
+    clearSessionExpiredNotice();
+  });
+}
+
 // Initialize account state on load
 async function initAccountState() {
   const cached = await browser.storage.local.get([
     PREMIUM_CONFIG.STORAGE_KEYS.SESSION_TOKEN,
     PREMIUM_CONFIG.STORAGE_KEYS.LICENSE_TOKEN,
+    PREMIUM_CONFIG.STORAGE_KEYS.SESSION_EXPIRED,
   ]);
   const sessionToken = cached[PREMIUM_CONFIG.STORAGE_KEYS.SESSION_TOKEN];
   const licenseToken = cached[PREMIUM_CONFIG.STORAGE_KEYS.LICENSE_TOKEN];
@@ -509,6 +542,9 @@ async function initAccountState() {
   } else {
     ACCOUNT_OPTION.textContent = 'Sign In';
     updateSlotIndicator();
+    if (cached[PREMIUM_CONFIG.STORAGE_KEYS.SESSION_EXPIRED]) {
+      showSessionExpiredBanner();
+    }
     // Auto-open sign-in modal if ?signin=1 param is present
     const params = new URLSearchParams(window.location.search);
     if (params.get('signin') === '1') {
@@ -649,6 +685,7 @@ signinSendButton.addEventListener('click', async () => {
     }
 
     // Success
+    clearSessionExpiredNotice();
     displayStatus('Signed in successfully');
     closeSigninModal();
     ACCOUNT_OPTION.textContent = 'Account';
@@ -682,6 +719,7 @@ async function openAccountModal() {
   const licenseData = await License.checkLicense(true);
   if (licenseData.signedOut) {
     recordEvent('Session Expired');
+    clearSessionExpiredNotice();
     updatePremiumUI(licenseData);
     closeAccountModal();
     openSigninModal();

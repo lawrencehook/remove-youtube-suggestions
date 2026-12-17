@@ -51,11 +51,12 @@ const Auth = {
         const data = await response.json();
 
         if (data.status === 'verified') {
-          // Store session token and email
+          // Store session token and email, clearing any prior session-expired notice
           await browser.storage.local.set({
             [PREMIUM_CONFIG.STORAGE_KEYS.SESSION_TOKEN]: data.session_token,
             [PREMIUM_CONFIG.STORAGE_KEYS.USER_EMAIL]: data.email,
           });
+          await browser.storage.local.remove(PREMIUM_CONFIG.STORAGE_KEYS.SESSION_EXPIRED);
           return { success: true, email: data.email };
         }
 
@@ -110,6 +111,7 @@ const Auth = {
       PREMIUM_CONFIG.STORAGE_KEYS.SESSION_TOKEN,
       PREMIUM_CONFIG.STORAGE_KEYS.LICENSE_TOKEN,
       PREMIUM_CONFIG.STORAGE_KEYS.USER_EMAIL,
+      PREMIUM_CONFIG.STORAGE_KEYS.SESSION_EXPIRED,
     ]);
   },
 };

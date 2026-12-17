@@ -60,6 +60,9 @@ const License = {
           recordEvent('License Check', { error: 'token_expired' });
         }
         await Auth.signOut();
+        await browser.storage.local.set({
+          [STORAGE_KEYS.SESSION_EXPIRED]: true,
+        });
         return { isPremium: false, source: null, signedOut: true };
       }
 
