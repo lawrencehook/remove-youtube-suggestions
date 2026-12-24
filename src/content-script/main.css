@@ -51,10 +51,24 @@ html[global_enable="true"][remove_subscriptions_link="true"] a[href="/feed/subsc
    wrong section. The top section (with the Home link) is never matched. */
 html[global_enable="true"][remove_sub_section="true"]         ytd-guide-section-renderer:has(a[href="/feed/subscriptions"]):not(:has(a[href="/"])),
 html[global_enable="true"][remove_quick_links_section="true"] ytd-guide-section-renderer:has(a[href="/feed/history"]):not(:has(a[href="/"])),
-html[global_enable="true"][remove_explore_section="true"]     ytd-guide-section-renderer:has(a[href="/feed/storefront"], a[href="/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"]),
-html[global_enable="true"][remove_more_section="true"]        ytd-guide-section-renderer:has(a[href="/premium"], a[href^="https://music.youtube.com"], a[href^="https://www.youtubekids.com"]),
-html[global_enable="true"][remove_settings_section="true"]    ytd-guide-section-renderer:has(a[href="/reporthistory"], a[href="/account"]),
+html[global_enable="true"][remove_explore_section="true"]     ytd-guide-section-renderer:has(a[href^="/feed/storefront"], a[href="/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"]):not(:has(a[href="/"])),
+html[global_enable="true"][remove_more_section="true"]        ytd-guide-section-renderer:has(a[href="/premium"], a[href^="https://music.youtube.com"], a[href^="https://www.youtubekids.com"]):not(:has(a[href="/"])),
+html[global_enable="true"][remove_settings_section="true"]    ytd-guide-section-renderer:has(a[href="/reporthistory"], a[href="/account"]):not(:has(a[href="/"])),
 html[global_enable="true"][remove_footer_section="true"]      #guide-renderer > div#footer,
+/* YouTube's compact sidebar nests You, Subscriptions, and a merged Explore +
+   More ("More") collapsible group inside the single top section. Hide You and
+   Subscriptions by their collapsible group, hide Explore/More/Settings entries
+   individually, and hide the whole More group when both Explore and More are on
+   (and Settings too, if the group holds Settings links). The /channel/ links
+   are, in order: Music, Live, News, Sports, Learning, Fashion & Beauty,
+   Shopping. */
+html[global_enable="true"][remove_sub_section="true"]         ytd-guide-section-renderer:has(a[href="/"]) ytd-guide-collapsible-section-entry-renderer:has(#header a[href="/feed/subscriptions"]),
+html[global_enable="true"][remove_quick_links_section="true"] ytd-guide-section-renderer:has(a[href="/"]) ytd-guide-collapsible-section-entry-renderer:has(#header a[href="/feed/you"], a[href="/feed/history"]),
+html[global_enable="true"][remove_explore_section="true"]     ytd-guide-section-renderer:has(a[href="/"]) ytd-guide-collapsible-section-entry-renderer:not(:has(a[href="/feed/history"], a[href="/feed/you"], a[href="/feed/subscriptions"])) #section-items ytd-guide-entry-renderer:has(a[href^="/feed/storefront"], a[href="/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"], a[href="/channel/UC4R8DWoMoI7CAwX8_LjQHig"], a[href="/channel/UCYfdidRxbB8Qhf0Nx7ioOYw"], a[href="/channel/UCEgdi0XIXXZ-qJOFPf4JSKw"], a[href="/channel/UCtFRv9O2AHqOZjjynzrv-xg"], a[href="/channel/UCrpQ4p1Ql_hG8rKXIKM1MOQ"], a[href="/channel/UCkYQyvc_i9hXEo4xic9Hh2g"], a[href="/feed/charts"], a[href="/gaming"], a[href="/podcasts"], a[href="/playables"], a[href="/channel_memberships"], a[href^="/feed/trending"], a[href^="/feed/news"], a[href^="/feed/sports"], a[href^="/feed/courses"], a[href^="/feed/fashion"], a[href^="/feed/shopping"]),
+html[global_enable="true"][remove_more_section="true"]        ytd-guide-section-renderer:has(a[href="/"]) ytd-guide-collapsible-section-entry-renderer:not(:has(a[href="/feed/history"], a[href="/feed/you"], a[href="/feed/subscriptions"])) #section-items ytd-guide-entry-renderer:has(a[href="/premium"], a[href="/labs"], a[href^="https://tv.youtube.com"], a[href^="https://music.youtube.com"], a[href^="https://www.youtubekids.com"], a[href^="https://studio.youtube.com"]),
+html[global_enable="true"][remove_settings_section="true"]    ytd-guide-section-renderer:has(a[href="/"]) ytd-guide-entry-renderer:has(a[href="/reporthistory"], a[href="/account"]),
+html[global_enable="true"][remove_explore_section="true"][remove_more_section="true"] ytd-guide-section-renderer:has(a[href="/"]) ytd-guide-collapsible-section-entry-renderer:not(:has(a[href="/feed/history"], a[href="/feed/you"], a[href="/feed/subscriptions"])):not(:has(a[href="/reporthistory"], a[href="/account"])):has(a[href^="/feed/storefront"], a[href="/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"], a[href="/premium"], a[href^="https://music.youtube.com"], a[href^="https://www.youtubekids.com"]),
+html[global_enable="true"][remove_explore_section="true"][remove_more_section="true"][remove_settings_section="true"] ytd-guide-section-renderer:has(a[href="/"]) ytd-guide-collapsible-section-entry-renderer:not(:has(a[href="/feed/history"], a[href="/feed/you"], a[href="/feed/subscriptions"])):has(a[href^="/feed/storefront"], a[href="/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"], a[href="/premium"], a[href^="https://music.youtube.com"], a[href^="https://www.youtubekids.com"]),
 
 
 /* Homepage */
