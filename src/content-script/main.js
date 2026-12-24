@@ -73,7 +73,7 @@ let url = location.href;
 // Loop guard for redirectShorts: the last Short it redirected in this tab.
 const SHORTS_REDIRECT_KEY = 'rein_shorts_redirect';
 const SHORTS_REDIRECT_WINDOW = 10_000;
-let theaterClicked = false, adActive = false, adHandled = false, mutedBeforeAd = false, rateBeforeAd = 1;
+let theaterClicked = false, searchFocused = false, adActive = false, adHandled = false, mutedBeforeAd = false, rateBeforeAd = 1;
 let onResultsPage = resultsPageRegex.test(url);
 let onHomepage = homepageRegex.test(url);
 let onShorts = shortsRegex.test(url);
@@ -291,6 +291,7 @@ function runDynamicSettings() {
 
   // Dynamic settings
   try {
+    focusSearchBar();
 
     // Pause autoplaying channel trailers
     if (cache['disable_channel_autoplay'] && dynamicIters <= 10) {
@@ -898,11 +899,42 @@ function redirectShorts() {
   location.replace(`/watch?v=${id}`);
 }
 
+// Focus the search bar once per non-video page visit. YouTube's yt-searchbox
+// input often renders after DOMContentLoaded, so the dynamic loop retries until
+// it appears — without stealing focus if the user already focused something
+// else or the search bar already has text.
+function focusSearchBar() {
+  if (searchFocused || onVideo) return;
+  if (cache['global_enable'] !== true) return;
+  if (!cache['autofocus_search'] && !cache['search_engine_mode']) return;
+
+  const active = document.activeElement;
+  if (active && active !== document.body && active !== document.documentElement) {
+    searchFocused = true;
+    return;
+  }
+
+  // YouTube's search field is now a textarea inside yt-searchbox.
+  const searchBar = qs('input#search, yt-searchbox .ytSearchboxComponentInput');
+  if (!searchBar) return;
+
+  if (searchBar.value) {
+    searchFocused = true;
+    return;
+  }
+
+  searchBar.focus();
+  if (document.activeElement === searchBar) {
+    searchFocused = true;
+  }
+}
+
 function handleNewPage() {
   const on = cache['global_enable'] === true;
   dynamicIters = 0;
   url = location.href;
   theaterClicked = false;
+  searchFocused = false;
   restoreAdPlayback();
   adActive = false;
   onResultsPage = resultsPageRegex.test(url);
@@ -933,14 +965,7 @@ function handleNewPage() {
 
   redirectShorts();
 
-  // Autofocus the search bar
-  if (on && !onVideo && (cache['autofocus_search'] || cache['search_engine_mode'])) {
-    // YouTube's search field is now a textarea inside yt-searchbox.
-    const searchBar = qs('input#search, yt-searchbox .ytSearchboxComponentInput');
-    if (searchBar && !searchBar.value) {
-      searchBar?.focus();
-    }
-  }
+  focusSearchBar();
 
   injectAnnouncementBanners();
   requestRunDynamicSettings();
