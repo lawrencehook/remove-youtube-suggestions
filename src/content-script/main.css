@@ -9,6 +9,9 @@ html[global_enable="true"] ytd-engagement-panel-section-list-renderer[target-id=
 
 /* General */
 html[global_enable="true"][remove_all_shorts="true"] a[title="Shorts"],
+html[global_enable="true"][remove_all_shorts="true"] ytd-guide-entry-renderer:has(a[title="Shorts"], a[aria-label="Shorts"], a[href="/shorts/"], a[href="/shorts"]),
+html[global_enable="true"][remove_all_shorts="true"] ytd-mini-guide-entry-renderer[aria-label="Shorts"],
+html[global_enable="true"][remove_all_shorts="true"] ytd-mini-guide-entry-renderer:has(a[title="Shorts"], a[aria-label="Shorts"], a[href="/shorts/"], a[href="/shorts"]),
 html[global_enable="true"][remove_all_shorts="true"] *[is_short],
 html[global_enable="true"][remove_all_shorts="true"] ytd-reel-shelf-renderer,
 html[global_enable="true"][remove_all_shorts="true"] grid-shelf-view-model.ytGridShelfViewModelHostHasBottomButton.ytd-item-section-renderer.ytGridShelfViewModelHost,
@@ -42,7 +45,9 @@ html[global_enable="true"][remove_home_link="true"] a:not(#logo)[href="/"],
 html[global_enable="true"][remove_explore_link="true"] a[href="/feed/trending"],
 html[global_enable="true"][remove_explore_link="true"] a[href="/feed/explore"],
 html[global_enable="true"][remove_shorts_link="true"] a[title="Shorts"],
+html[global_enable="true"][remove_shorts_link="true"] ytd-guide-entry-renderer:has(a[title="Shorts"], a[aria-label="Shorts"], a[href="/shorts/"], a[href="/shorts"]),
 html[global_enable="true"][remove_shorts_link="true"] ytd-mini-guide-entry-renderer[aria-label="Shorts"],
+html[global_enable="true"][remove_shorts_link="true"] ytd-mini-guide-entry-renderer:has(a[title="Shorts"], a[aria-label="Shorts"], a[href="/shorts/"], a[href="/shorts"]),
 html[global_enable="true"][remove_subscriptions_link="true"] a[href="/feed/subscriptions"],
 
 /* Left Bar Navigation Sections */
@@ -455,6 +460,7 @@ html[global_enable="true"][remove_all_shorts="true"] ytm-reel-shelf-renderer,
 html[global_enable="true"][remove_all_shorts="true"] ytm-search ytd-video-renderer[is_short="true"],
 html[global_enable="true"][remove_all_shorts="true"] ytm-search ytm-video-with-context-renderer[is_short="true"],
 html[global_enable="true"][remove_all_shorts="true"] ytm-search ytm-reel-shelf-renderer,
+html[global_enable="true"][remove_all_shorts="true"] ytm-pivot-bar-item-renderer:has(.pivot-shorts),
 
 /* Main */
 html[global_enable="true"][remove_homepage="true"] div[tab-identifier="FEwhat_to_watch"] .rich-grid-renderer-contents,
@@ -463,6 +469,7 @@ html[global_enable="true"][remove_sidebar="true"] ytm-item-section-renderer[sect
 /* Left Bar Navigation */
 html[global_enable="true"][remove_home_link="true"] ytm-pivot-bar-item-renderer:nth-child(1),
 html[global_enable="true"][remove_shorts_link="true"] ytm-pivot-bar-item-renderer:nth-child(2),
+html[global_enable="true"][remove_shorts_link="true"] ytm-pivot-bar-item-renderer:has(.pivot-shorts),
 html[global_enable="true"][remove_explore_link="true"] ytm-chip-cloud-chip-renderer[chip-style="STYLE_EXPLORE_LAUNCHER_CHIP"],
 
 /* Homepage */
