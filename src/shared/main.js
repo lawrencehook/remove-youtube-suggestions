@@ -16,6 +16,13 @@ const SECTIONS = [
         defaultValue: true,
       },
       {
+        name: "Hide Members-only content",
+        tags: "Homepage, Subscriptions, Video Player, Search, Channel",
+        id: "remove_members_only",
+        defaultValue: false,
+        premium: true,
+      },
+      {
         name: "Hide video thumbnails",
         tags: "Homepage, Subscriptions, Video Player, Search",
         id: "remove_video_thumbnails",
@@ -450,6 +457,12 @@ const SECTIONS = [
         defaultValue: false,
         premium: true,
       },
+      {
+        name: "Hide comment GIFs and memes",
+        id: "remove_comment_gifs",
+        defaultValue: false,
+        premium: true,
+      },
     ]
   },
   {
@@ -847,6 +860,8 @@ const idToShortId = {
   "power_btn_active_during_schedule":  '99',
   "remove_keyword_videos":             '100',
   "blocked_keywords":                  '101',
+  "remove_comment_gifs":               '102',
+  "remove_members_only":               '103',
 };
 
 

@@ -22,7 +22,15 @@ const REVEAL_BOX_CONFIGS = [
     revealSetting: 'add_reveal_homepage',
   },
   {
-    containerSelector: '#secondary-inner',
+    getMount: () => {
+      // Below ~1000px YouTube hides #secondary and moves #related into #below.
+      const belowRelated = qs('ytd-watch-flexy #below #related');
+      if (belowRelated?.parentElement) {
+        return { container: belowRelated.parentElement, before: belowRelated };
+      }
+      const secondary = qs('#secondary-inner');
+      return secondary ? { container: secondary, before: null } : null;
+    },
     boxId: 'rys_sidebar_reveal_box',
     showAction: () => HTML.setAttribute('remove_sidebar', false),
     revealSetting: 'add_reveal_sidebar',
@@ -65,6 +73,28 @@ const KEYWORD_TITLE_SELECTOR = [
   '.ytp-ce-video-title', '.ytp-ce-playlist-title',
   '.media-item-headline',
   '.YtmCompactMediaItemHeadline',
+].join(', ');
+const MEMBERS_ONLY_BADGE_SELECTOR = [
+  '.badge-style-type-members-only',
+  'badge-shape.yt-badge-shape--membership',
+  'badge-shape.ytBadgeShapeMembership',
+  'badge-shape.ytBadgeShapeCommerce .ytBadgeShapeIcon',
+].join(', ');
+const MEMBERS_ONLY_CARD_SELECTOR = [
+  'ytd-rich-item-renderer',
+  'yt-lockup-view-model',
+  'ytd-video-renderer',
+  'ytd-compact-video-renderer',
+  'ytd-grid-video-renderer',
+  'ytm-rich-item-renderer',
+  'ytm-video-with-context-renderer',
+  'ytm-compact-video-renderer',
+].join(', ');
+const MEMBERS_ONLY_SHELF_SELECTOR = [
+  'ytd-rich-section-renderer',
+  'ytd-shelf-renderer',
+  'grid-shelf-view-model',
+  'ytm-rich-section-renderer',
 ].join(', ');
 const keywordChecked = new WeakMap(); // item -> { title, source } as last checked
 let keywordMatchers = [];
@@ -322,6 +352,11 @@ function runDynamicSettings() {
     // Hide videos with a blocked keyword in the title
     if (cache['remove_keyword_videos']) {
       hideKeywordBlockedVideos();
+    }
+
+    // Hide Members-only shelves and category chips
+    if (cache['remove_members_only']) {
+      hideMembersOnlyShelves();
     }
 
     // Hide playables
@@ -645,14 +680,28 @@ function runDynamicSettings() {
       });
     }
 
-    // Reveal suggestions boxes (only check on early iterations)
-    if (dynamicIters <= 30) REVEAL_BOX_CONFIGS.forEach(({ containerSelector, boxId, showAction, revealSetting }) => {
-
+    // Reveal suggestions boxes (check early iterations for creation; also keep
+    // dynamic mounts like the sidebar box in sync across single/two-column resizes)
+    REVEAL_BOX_CONFIGS.forEach(({ containerSelector, getMount, boxId, showAction, revealSetting }) => {
       if (closedRevealBoxes.has(boxId)) return;
-      if (qs(`#${boxId}`)) return;
 
-      const container = qs(containerSelector);
-      if (!container) return;
+      const existing = qs(`#${boxId}`);
+      if (existing) {
+        if (getMount) {
+          const mount = getMount();
+          if (mount && existing.parentElement !== mount.container) {
+            if (mount.before) mount.container.insertBefore(existing, mount.before);
+            else mount.container.appendChild(existing);
+          }
+        }
+        return;
+      }
+      if (dynamicIters > 30) return;
+
+      const mount = getMount
+        ? getMount()
+        : (qs(containerSelector) ? { container: qs(containerSelector), before: null } : null);
+      if (!mount) return;
 
       const box = document.createElement('div');
       box.id = boxId;
@@ -676,7 +725,8 @@ function runDynamicSettings() {
         box.remove();
       });
 
-      container.appendChild(box);
+      if (mount.before) mount.container.insertBefore(box, mount.before);
+      else mount.container.appendChild(box);
     });
 
     // Expand the "You" section in the left sidebar
@@ -702,6 +752,31 @@ function runDynamicSettings() {
   frameRequested = false;
   isRunning = false;
   requestRunDynamicSettings();
+}
+
+
+// Tag Members-only shelves (homepage/channel categories) and homepage category
+// chips; individual Members-only video cards are hidden directly by CSS.
+function hideMembersOnlyShelves() {
+  qsa(MEMBERS_ONLY_SHELF_SELECTOR).forEach(shelf => {
+    const title = qs('#title, h2, .yt-shelf-header-layout__title', shelf)?.textContent?.trim() ?? '';
+    let isMembersShelf = /\bmembers[- ]only\b/i.test(title);
+    if (!isMembersShelf) {
+      const cards = qsa(MEMBERS_ONLY_CARD_SELECTOR, shelf)
+        .filter(card => !card.parentElement?.closest(MEMBERS_ONLY_CARD_SELECTOR));
+      if (cards.length > 0 && cards.every(card => !!qs(MEMBERS_ONLY_BADGE_SELECTOR, card))) {
+        isMembersShelf = true;
+      }
+    }
+    shelf.toggleAttribute('rys_members_only', isMembersShelf);
+  });
+
+  if (onHomepage) {
+    qsa('ytd-browse[page-subtype="home"] yt-chip-cloud-chip-renderer').forEach(chip => {
+      const text = chip.textContent?.trim() ?? '';
+      chip.toggleAttribute('rys_members_only', /^members[- ]only$/i.test(text));
+    });
+  }
 }
 
 

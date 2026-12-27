@@ -21,6 +21,20 @@ html[global_enable="true"][remove_video_thumbnails="true"] yt-thumbnail-view-mod
 html[global_enable="true"][disable_play_on_hover="true"] #video-preview,
 html[global_enable="true"][disable_play_on_hover="true"] ytd-thumbnail-overlay-loading-preview-renderer[is-preview-loading],
 html[global_enable="true"][remove_keyword_videos="true"] [rys_keyword_blocked],
+html[global_enable="true"][remove_members_only="true"] [rys_members_only],
+html[global_enable="true"][remove_members_only="true"] :is(
+  ytd-rich-item-renderer,
+  yt-lockup-view-model,
+  ytd-video-renderer,
+  ytd-compact-video-renderer,
+  ytd-grid-video-renderer,
+  ytd-playlist-panel-video-renderer
+):has(
+  .badge-style-type-members-only,
+  badge-shape.yt-badge-shape--membership,
+  badge-shape.ytBadgeShapeMembership,
+  badge-shape.ytBadgeShapeCommerce .ytBadgeShapeIcon
+),
 
 /* Main */
 html[global_enable="true"][remove_homepage="true"] ytd-browse[page-subtype="home"],
@@ -42,6 +56,7 @@ html[global_enable="true"][only_show_playlists="true"] #section-items > :not(:ha
 html[global_enable="true"][only_show_playlists="true"] ytd-guide-collapsible-entry-renderer #expanded > ytd-guide-entry-renderer,
 
 html[global_enable="true"][remove_home_link="true"] a:not(#logo)[href="/"],
+html[global_enable="true"][remove_home_link="true"] ytd-mini-guide-entry-renderer:has(a[href="/"]),
 html[global_enable="true"][remove_explore_link="true"] a[href="/feed/trending"],
 html[global_enable="true"][remove_explore_link="true"] a[href="/feed/explore"],
 html[global_enable="true"][remove_shorts_link="true"] a[title="Shorts"],
@@ -49,6 +64,7 @@ html[global_enable="true"][remove_shorts_link="true"] ytd-guide-entry-renderer:h
 html[global_enable="true"][remove_shorts_link="true"] ytd-mini-guide-entry-renderer[aria-label="Shorts"],
 html[global_enable="true"][remove_shorts_link="true"] ytd-mini-guide-entry-renderer:has(a[title="Shorts"], a[aria-label="Shorts"], a[href="/shorts/"], a[href="/shorts"]),
 html[global_enable="true"][remove_subscriptions_link="true"] a[href="/feed/subscriptions"],
+html[global_enable="true"][remove_subscriptions_link="true"] ytd-mini-guide-entry-renderer:has(a[href="/feed/subscriptions"]),
 
 /* Left Bar Navigation Sections */
 /* Left-nav sections, matched by the links they contain. Their positions
@@ -74,6 +90,9 @@ html[global_enable="true"][remove_more_section="true"]        ytd-guide-section-
 html[global_enable="true"][remove_settings_section="true"]    ytd-guide-section-renderer:has(a[href="/"]) ytd-guide-entry-renderer:has(a[href="/reporthistory"], a[href="/account"]),
 html[global_enable="true"][remove_explore_section="true"][remove_more_section="true"] ytd-guide-section-renderer:has(a[href="/"]) ytd-guide-collapsible-section-entry-renderer:not(:has(a[href="/feed/history"], a[href="/feed/you"], a[href="/feed/subscriptions"])):not(:has(a[href="/reporthistory"], a[href="/account"])):has(a[href^="/feed/storefront"], a[href="/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"], a[href="/premium"], a[href^="https://music.youtube.com"], a[href^="https://www.youtubekids.com"]),
 html[global_enable="true"][remove_explore_section="true"][remove_more_section="true"][remove_settings_section="true"] ytd-guide-section-renderer:has(a[href="/"]) ytd-guide-collapsible-section-entry-renderer:not(:has(a[href="/feed/history"], a[href="/feed/you"], a[href="/feed/subscriptions"])):has(a[href^="/feed/storefront"], a[href="/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"], a[href="/premium"], a[href^="https://music.youtube.com"], a[href^="https://www.youtubekids.com"]),
+/* Rail mini-guide entries for You and the merged Explore + More ("More") popup. */
+html[global_enable="true"][remove_quick_links_section="true"] ytd-mini-guide-entry-renderer:has(a[href="/feed/you"], a[href="/feed/library"]),
+html[global_enable="true"][remove_explore_section="true"][remove_more_section="true"] ytd-mini-guide-entry-renderer:has(a[href="#"]),
 
 
 /* Homepage */
@@ -88,9 +107,12 @@ html[global_enable="true"][remove_playables="true"] *[is_playable],
 html[global_enable="true"][disable_fullscreen_scroll="true"] ytd-watch-flexy[fullscreen] div#columns,
 
 /* Video Player - UI*/
-/* Watch page only: other pages reuse #secondary (history keeps its search bar there). */
+/* Watch page only: other pages reuse #secondary (history keeps its search bar there).
+   Below ~1000px YouTube moves #related out of #secondary into #below, so hide #related too. */
 html[global_enable="true"][remove_entire_sidebar="true"] ytd-watch-flexy #secondary,
+html[global_enable="true"][remove_entire_sidebar="true"] ytd-watch-flexy #related,
 html[global_enable="true"][remove_sidebar_infinite_scroll="true"] #secondary #contents ytd-continuation-item-renderer,
+html[global_enable="true"][remove_sidebar_infinite_scroll="true"] #related #contents ytd-continuation-item-renderer,
 html[global_enable="true"][remove_extra_sidebar_tags="true"] yt-chip-cloud-chip-renderer[hide-chip],
 html[global_enable="true"][remove_chat="true"] #chat,
 
@@ -118,6 +140,10 @@ html[global_enable="true"][remove_comment_profiles="true"] #author-thumbnail,
 html[global_enable="true"][remove_comment_replies="true"] #replies.ytd-comment-thread-renderer,
 html[global_enable="true"][remove_comment_upvotes="true"] #vote-count-middle.ytd-comment-action-buttons-renderer,
 html[global_enable="true"][remove_comment_upvotes="true"] #vote-count-middle.ytd-comment-engagement-bar,
+html[global_enable="true"][remove_comment_gifs="true"] ytw-comment-image-attachment-view-model,
+html[global_enable="true"][remove_comment_gifs="true"] .ytwCommentImageAttachmentViewModelHost,
+html[global_enable="true"][remove_comment_gifs="true"] .ytwCommentImageAttachmentViewModelImageContainer,
+html[global_enable="true"][remove_comment_gifs="true"] ytd-comment-view-model ytd-backstage-image-renderer,
 
 /* Search Results Page */
 html[global_enable="true"][remove_search_suggestions="true"] div.sbdd_a,
@@ -267,6 +293,10 @@ html[dark] .rys_reveal_box {
 	--rys-reveal-text: #aaa;
 }
 
+ytd-watch-flexy:not([is-two-columns_]) #rys_sidebar_reveal_box {
+	margin: 16px auto;
+}
+
 .rys_reveal_box * {
 	color: var(--rys-reveal-text);
 }
@@ -402,6 +432,7 @@ html[global_enable="true"][search_engine_mode="true"] ytd-thumbnail,
 html[global_enable="true"][search_engine_mode="true"] .ytp-ce-element.ytp-ce-element,
 /* Next to video player */
 html[global_enable="true"][search_engine_mode="true"] #secondary,
+html[global_enable="true"][search_engine_mode="true"] #related,
 /* Below video player */
 html[global_enable="true"][search_engine_mode="true"] #top-row,
 html[global_enable="true"][search_engine_mode="true"] ytd-merch-shelf-renderer,
@@ -461,6 +492,16 @@ html[global_enable="true"][remove_all_shorts="true"] ytm-search ytd-video-render
 html[global_enable="true"][remove_all_shorts="true"] ytm-search ytm-video-with-context-renderer[is_short="true"],
 html[global_enable="true"][remove_all_shorts="true"] ytm-search ytm-reel-shelf-renderer,
 html[global_enable="true"][remove_all_shorts="true"] ytm-pivot-bar-item-renderer:has(.pivot-shorts),
+html[global_enable="true"][remove_members_only="true"] :is(
+  ytm-rich-item-renderer,
+  ytm-video-with-context-renderer,
+  ytm-compact-video-renderer
+):has(
+  .badge-style-type-members-only,
+  badge-shape.yt-badge-shape--membership,
+  badge-shape.ytBadgeShapeMembership,
+  badge-shape.ytBadgeShapeCommerce .ytBadgeShapeIcon
+),
 
 /* Main */
 html[global_enable="true"][remove_homepage="true"] div[tab-identifier="FEwhat_to_watch"] .rich-grid-renderer-contents,
@@ -479,6 +520,7 @@ html[global_enable="true"][remove_extra_rows="true"] div[tab-identifier="FEwhat_
 
 /* Video Player */
 html[global_enable="true"][remove_comments="true"] ytm-comments-entry-point-header-renderer,
+html[global_enable="true"][remove_comment_gifs="true"] ytm-comment-view-model ytw-comment-image-attachment-view-model,
 html[global_enable="true"][remove_menu_buttons="true"] ytm-slim-video-action-bar-renderer,
 
 /* Search Results Page */
